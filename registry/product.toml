@@ -1,0 +1,109 @@
+[components.Layout]
+props.variant = { type = "enum", values = ["media_left", "editorial", "dense_compare", "fast_checkout"] }
+
+[components.Hero]
+props.variant = { type = "enum", values = ["big_image", "spec_table", "video_first"] }
+
+[components.PriceBlock]
+props.variant = { type = "enum", values = ["plain_price", "discount_emphasis", "financing_split"] }
+
+[components.SocialProof]
+props.variant = { type = "enum", values = ["star_summary", "review_quotes", "expert_verdict"] }
+
+[components.Cta]
+props.variant = { type = "enum", values = ["add_to_cart", "buy_now", "save_for_later"] }
+
+[slots.layout]
+kind      = "choice"
+component = "Layout"
+default   = "media_left"
+question  = "Which overall page layout suits how this shopper reads a product page?"
+[slots.layout.criteria]
+media_left    = "Shopper is browsing without urgency and will scroll through whatever is put in front of them"
+editorial     = "Shopper is undecided and responds to a product being presented rather than listed, with room to breathe"
+dense_compare = "Shopper is comparing against other options and wants the facts packed tight and visible at once"
+fast_checkout = "Shopper has already decided and wants the fewest possible steps between here and paying"
+
+[slots.hero]
+kind      = "choice"
+component = "Hero"
+default   = "big_image"
+question  = "Which opening treatment of the product best fits this shopper?"
+[slots.hero.criteria]
+big_image   = "Shopper judges by look and brand feel and reads little detail"
+spec_table  = "Shopper opens with numbers and compares models on specifications"
+video_first = "Shopper is unfamiliar with the product and needs to see it in use"
+
+[slots.price_block]
+kind      = "choice"
+component = "PriceBlock"
+default   = "plain_price"
+question  = "How should the price be presented to this shopper?"
+[slots.price_block.criteria]
+plain_price       = "Shopper is not price driven and wants the number without framing"
+discount_emphasis = "Shopper hunts for deals and responds to savings against list price"
+financing_split   = "Shopper cares about monthly cost more than the total"
+
+[slots.social_proof]
+kind      = "choice"
+component = "SocialProof"
+default   = "star_summary"
+question  = "Which form of other people's opinions would move this shopper?"
+[slots.social_proof.criteria]
+star_summary  = "Shopper wants a quick aggregate signal and will not read reviews"
+review_quotes = "Shopper reads what ordinary buyers said about living with it"
+expert_verdict = "Shopper trusts a tested professional review over crowd ratings"
+
+[slots.cta]
+kind      = "choice"
+component = "Cta"
+default   = "add_to_cart"
+question  = "What is this shopper most likely to do next?"
+[slots.cta.criteria]
+add_to_cart    = "Shopper is still assembling a basket and is not finished browsing"
+buy_now        = "Shopper has already decided and wants the shortest path to checkout"
+save_for_later = "Shopper is researching and will not purchase in this session"
+
+[slots.financing]
+kind     = "noul"
+default  = false
+question = "Should a monthly instalment option be offered to this shopper?"
+[slots.financing.criteria]
+true  = "Shopper is budget constrained and the item is a large one-off cost"
+false = "Shopper buys outright, or the item is cheap enough that instalments are noise"
+
+[slots.urgency]
+kind     = "score"
+default  = "none"
+question = "How strongly should limited availability be signalled to this shopper?"
+levels   = ["none", "soft", "urgent"]
+
+[slots.order.price_block]
+kind     = "score"
+default  = "useful"
+question = "How central is price to this shopper's decision?"
+levels   = ["irrelevant", "minor", "useful", "important", "decisive"]
+
+[slots.order.social_proof]
+kind     = "score"
+default  = "useful"
+question = "How central are other buyers' opinions to this shopper's decision?"
+levels   = ["irrelevant", "minor", "useful", "important", "decisive"]
+
+[slots.order.specs]
+kind     = "score"
+default  = "useful"
+question = "How central are technical specifications to this shopper's decision?"
+levels   = ["irrelevant", "minor", "useful", "important", "decisive"]
+
+[slots.order.shipping_returns]
+kind     = "score"
+default  = "useful"
+question = "How central are delivery speed and return terms to this shopper's decision?"
+levels   = ["irrelevant", "minor", "useful", "important", "decisive"]
+
+[slots.order.related_items]
+kind     = "score"
+default  = "minor"
+question = "How likely is this shopper to want alternatives to compare against?"
+levels   = ["irrelevant", "minor", "useful", "important", "decisive"]

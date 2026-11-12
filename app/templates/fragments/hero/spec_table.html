@@ -1,0 +1,10 @@
+<figure class="hero hero-spec-table">
+  <img class="hero-photo" src="/static/aurora-14.jpg" alt="{{ product.image_alt }}">
+  <figcaption>
+    <table class="spec-peek">
+      {% for label, value in product.specs[:3] %}
+      <tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+      {% endfor %}
+    </table>
+  </figcaption>
+</figure>

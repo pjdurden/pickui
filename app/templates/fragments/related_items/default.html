@@ -1,0 +1,8 @@
+<section class="panel panel-related">
+  <h2>Compare with</h2>
+  <ul>
+    {% for name in product.related %}
+    <li>{{ name }}</li>
+    {% endfor %}
+  </ul>
+</section>

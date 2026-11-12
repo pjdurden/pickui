@@ -1,0 +1,8 @@
+<section class="proof proof-quotes">
+  {% for name, quote in product.reviews %}
+  <blockquote>
+    <p>{{ quote }}</p>
+    <cite>{{ name }}</cite>
+  </blockquote>
+  {% endfor %}
+</section>

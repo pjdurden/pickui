@@ -1,0 +1,31 @@
+[components.Hero]
+props.variant = { type = "enum", values = ["big_image", "spec_table"] }
+
+[slots.hero]
+kind      = "choice"
+component = "Hero"
+default   = "big_image"
+question  = "Which hero layout best fits this shopper?"
+[slots.hero.criteria]
+big_image  = "Shopper browses visually and cares about look and brand"
+spec_table = "Shopper compares numbers and specifications before buying"
+
+[slots.financing]
+kind     = "noul"
+default  = false
+question = "Should a monthly financing option be shown to this shopper?"
+[slots.financing.criteria]
+true  = "Shopper is price sensitive and buying something expensive"
+false = "Shopper pays outright or the item is inexpensive"
+
+[slots.urgency]
+kind     = "score"
+default  = "none"
+question = "How strongly should limited stock be signalled to this shopper?"
+levels   = ["none", "soft", "urgent"]
+
+[slots.order.specs]
+kind     = "score"
+default  = "useful"
+question = "How important are technical specifications to this shopper?"
+levels   = ["irrelevant", "minor", "useful", "important", "decisive"]

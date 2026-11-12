@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>pickui</title>
+  <style>
+    /* ---- demo chrome ------------------------------------------------- */
+    :root {
+      --ink: #14161a; --muted: #6b7280; --line: #e5e7eb; --bg: #f7f7f8;
+      --accent: #111827; --loud: #b91c1c; --ok: #047857;
+    }
+    * { box-sizing: border-box; }
+    body { font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+           margin: 0; display: grid; grid-template-columns: 1fr 440px;
+           grid-template-rows: auto 1fr; height: 100vh; color: var(--ink); }
+    #controls { grid-column: 1 / -1; padding: 12px 20px; border-bottom: 1px solid var(--line);
+                display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #fff; }
+    #controls button { padding: 7px 12px; border: 1px solid var(--line); background: #fff;
+                       border-radius: 7px; font: inherit; font-size: 13px; cursor: pointer; }
+    #controls button:hover { background: #f3f4f6; }
+    input[type=text] { flex: 1; min-width: 260px; padding: 8px 11px; font: inherit;
+                       border: 1px solid var(--line); border-radius: 7px; }
+    #page { padding: 0; overflow: auto; background: var(--bg);
+            container-type: inline-size; container-name: pane; }
+    #panel { padding: 20px; overflow: auto; background: #0f1115; color: #e6e6e6; }
+    .q { border-bottom: 1px solid #262a33; padding: 10px 0; }
+    .q .qtext { color: #9aa4b2; font-size: 12.5px; }
+    .q .ans { font-weight: 600; }
+    .bar { height: 6px; background: #3b82f6; border-radius: 3px; display: block; }
+    .barrow { display: grid; grid-template-columns: 124px 1fr 42px; gap: 8px;
+              align-items: center; font-size: 12px; margin-top: 3px; }
+    .gated { color: #f59e0b; font-size: 12px; font-weight: 400; }
+    #timings { font-variant-numeric: tabular-nums; padding: 6px 0 12px;
+               color: #9aa4b2; font-size: 13px; }
+
+    /* ---- the product page -------------------------------------------- */
+    .pdp { background: #fff; min-height: 100%; }
+    .pdp-head { padding: 28px 32px 16px; }
+    .pdp-title { margin: 0; font-size: 30px; letter-spacing: -0.02em; font-weight: 640; }
+    .pdp-tagline { margin: 6px 0 0; color: var(--muted); font-size: 15px; max-width: 52ch; }
+    .pdp-cols { display: grid; gap: 28px; padding: 0 32px 40px; align-items: start; }
+    .pdp-detail > div { margin-bottom: 14px; }
+    .pdp-detail > div:last-child { margin-bottom: 0; }
+
+    .hero { margin: 0; }
+    .hero-photo { width: 100%; height: auto; display: block; border-radius: 12px;
+                  background: #eceff3; }
+    .hero figcaption { margin-top: 10px; }
+    .spec-peek { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .spec-peek th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 0; }
+    .spec-peek td { text-align: right; padding: 4px 0; font-variant-numeric: tabular-nums; }
+    .video-placeholder { position: relative; }
+    .video-placeholder .play { position: absolute; inset: 0; margin: auto; width: 62px;
+      height: 62px; border-radius: 50%; background: rgba(255,255,255,.92); color: #111;
+      display: grid; place-items: center; font-size: 22px; padding-left: 4px;
+      box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+
+    .price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .price .amount { font-size: 30px; font-weight: 660; letter-spacing: -0.02em; }
+    .price .was { color: var(--muted); font-size: 16px; }
+    .price .saving { color: var(--ok); font-weight: 600; font-size: 14px;
+                     background: #ecfdf5; padding: 3px 8px; border-radius: 999px; }
+    .price .term, .price .total { color: var(--muted); font-size: 14px; }
+    .price-financing .amount { font-size: 26px; }
+
+    .proof .rating { font-weight: 640; }
+    .proof .rating::before { content: "\2605\2605\2605\2605\2606"; color: #f59e0b;
+                             margin-right: 8px; letter-spacing: 1px; }
+    .proof .count { color: var(--muted); margin-left: 8px; font-size: 14px; }
+    .proof blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 3px solid var(--line); }
+    .proof blockquote p { margin: 0 0 4px; }
+    .proof cite { color: var(--muted); font-size: 13px; font-style: normal; }
+    .proof-expert h2 { margin: 0 0 6px; font-size: 15px; }
+
+    .panel { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+    .panel h2 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase;
+                letter-spacing: .06em; color: var(--muted); font-weight: 620; }
+    .panel table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .panel th { text-align: left; font-weight: 500; color: var(--muted); padding: 5px 0; }
+    .panel td { text-align: right; padding: 5px 0; font-variant-numeric: tabular-nums; }
+    .panel ul { margin: 0; padding-left: 18px; }
+    .panel p { margin: 0; }
+    .fineprint { color: var(--muted); font-size: 13px; margin-top: 6px !important; }
+
+    .cta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .cta button { font: inherit; font-weight: 600; padding: 13px 26px; border-radius: 10px;
+                  border: 1px solid transparent; cursor: pointer; }
+    .cta .primary { background: var(--accent); color: #fff; }
+    .cta .primary.loud { background: var(--loud); font-size: 16px; padding: 15px 34px; }
+    .cta .secondary { background: #fff; color: var(--ink); border-color: var(--line); }
+    .cta .note { color: var(--muted); font-size: 13px; }
+
+    .urgency { border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 560; }
+    .urgency-soft { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .urgency-urgent { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    /* ---- layout 1: media rail left ----------------------------------- */
+    .pdp[data-layout="media_left"] .pdp-cols { grid-template-columns: 1.05fr 1fr; }
+    .pdp[data-layout="media_left"] .pdp-media { position: sticky; top: 20px; }
+
+    /* ---- layout 2: editorial ----------------------------------------- */
+    .pdp[data-layout="editorial"] .pdp-head { padding: 44px 32px 22px; text-align: center; }
+    .pdp[data-layout="editorial"] .pdp-title { font-size: 44px; font-weight: 600; }
+    .pdp[data-layout="editorial"] .pdp-tagline { font-size: 18px; margin: 12px auto 0; }
+    .pdp[data-layout="editorial"] .pdp-cols { grid-template-columns: 1fr; padding: 0 0 64px; }
+    .pdp[data-layout="editorial"] .hero-photo { border-radius: 0; max-height: 62vh;
+                                                object-fit: cover; }
+    .pdp[data-layout="editorial"] .hero figcaption { max-width: 660px; margin: 12px auto 0;
+                                                     padding: 0 24px; color: var(--muted); }
+    .pdp[data-layout="editorial"] .pdp-detail { max-width: 660px; margin: 34px auto 0;
+                                                padding: 0 24px; }
+    .pdp[data-layout="editorial"] .pdp-detail > div { margin-bottom: 26px; }
+    .pdp[data-layout="editorial"] .panel { border: none; border-top: 1px solid var(--line);
+                                           border-radius: 0; padding: 22px 0 0; }
+    .pdp[data-layout="editorial"] .price .amount { font-size: 34px; }
+    .pdp[data-layout="editorial"] .cta { justify-content: center; }
+
+    /* ---- layout 3: dense compare ------------------------------------- */
+    .pdp[data-layout="dense_compare"] { font-size: 13.5px; }
+    .pdp[data-layout="dense_compare"] .pdp-head { padding: 16px 20px 8px; }
+    .pdp[data-layout="dense_compare"] .pdp-title { font-size: 21px; }
+    .pdp[data-layout="dense_compare"] .pdp-tagline { display: none; }
+    .pdp[data-layout="dense_compare"] .pdp-cols { grid-template-columns: 300px 1fr;
+                                                  gap: 18px; padding: 0 20px 24px; }
+    .pdp[data-layout="dense_compare"] .pdp-media { position: sticky; top: 14px; }
+    .pdp[data-layout="dense_compare"] .pdp-detail { display: grid; gap: 10px;
+      grid-template-columns: 1fr 1fr; align-items: start; }
+    .pdp[data-layout="dense_compare"] .pdp-detail > div { margin: 0; }
+    .pdp[data-layout="dense_compare"] .pdp-detail > div[data-slot="price_block"],
+    .pdp[data-layout="dense_compare"] .pdp-detail > div[data-slot="urgency"],
+    .pdp[data-layout="dense_compare"] .pdp-detail > div[data-slot="cta"] {
+      grid-column: 1 / -1; }
+    .pdp[data-layout="dense_compare"] .panel { padding: 11px 13px; border-radius: 8px; }
+    .pdp[data-layout="dense_compare"] .panel h2 { font-size: 11.5px; margin-bottom: 6px; }
+    .pdp[data-layout="dense_compare"] .panel table,
+    .pdp[data-layout="dense_compare"] .panel ul { font-size: 13px; }
+    .pdp[data-layout="dense_compare"] .price .amount { font-size: 25px; }
+    .pdp[data-layout="dense_compare"] .cta button { padding: 10px 20px; }
+
+    /* ---- layout 4: fast checkout ------------------------------------- */
+    .pdp[data-layout="fast_checkout"] .pdp-head { padding: 22px 32px 10px; }
+    .pdp[data-layout="fast_checkout"] .pdp-cols { grid-template-columns: 210px 1fr;
+                                                  gap: 22px; }
+    .pdp[data-layout="fast_checkout"] .pdp-detail { display: flex; flex-direction: column; }
+    .pdp[data-layout="fast_checkout"] .pdp-detail > div[data-slot="cta"] { order: -3; }
+    .pdp[data-layout="fast_checkout"] .pdp-detail > div[data-slot="urgency"] { order: -2; }
+    .pdp[data-layout="fast_checkout"] .pdp-detail > div[data-slot="price_block"] { order: -1; }
+    .pdp[data-layout="fast_checkout"] .cta .primary { padding: 16px 38px; font-size: 16.5px; }
+    .pdp[data-layout="fast_checkout"] .panel { background: #fbfbfc; padding: 12px 15px; }
+    .pdp[data-layout="fast_checkout"] .panel h2 { font-size: 11.5px; }
+    .pdp[data-layout="fast_checkout"] .proof blockquote:nth-child(n+3) { display: none; }
+
+    @container pane (max-width: 720px) {
+      .pdp-cols { grid-template-columns: 1fr !important; }
+      .pdp-media { position: static !important; }
+      .pdp[data-layout="dense_compare"] .pdp-detail { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <button onclick="go({preset:'bargain'})">Bargain hunter</button>
+    <button onclick="go({preset:'spec'})">Spec comparer</button>
+    <button onclick="go({preset:'luxury'})">Luxury buyer</button>
+    <button onclick="go({preset:'returning'})">Returning customer</button>
+    <input id="free" type="text" placeholder="Describe a shopper"
+           onkeydown="if(event.key==='Enter')go({profile:{summary:this.value}})">
+    <button onclick="go({profile:{summary:document.getElementById('free').value}})">Assemble</button>
+    <button onclick="go({baseline:true})">No personalization</button>
+  </div>
+  <div id="page"></div>
+  <div id="panel"><div id="timings">Pick a shopper, or describe one.</div><div id="questions"></div></div>
+
+<script>
+function gatedNoteText(q) {
+  if (!q.gated) return null;
+  return q.gated_reason === 'no_answer'
+    ? '(no answer arrived, used default)'
+    : '(low confidence, used default)';
+}
+
+function buildQuestionRow(q) {
+  // All of question, answer and probability keys are server-supplied strings
+  // (the answer/probability keys ultimately come from the TypeSafe response),
+  // so every one of them is set via textContent, never concatenated into
+  // innerHTML. Only the bar width, a float we compute ourselves, goes into
+  // inline style.
+  const row = document.createElement('div');
+  row.className = 'q';
+
+  const qtext = document.createElement('div');
+  qtext.className = 'qtext';
+  qtext.textContent = q.question;
+  row.appendChild(qtext);
+
+  const ans = document.createElement('div');
+  ans.className = 'ans';
+  ans.appendChild(document.createTextNode(q.answer));
+  const note = gatedNoteText(q);
+  if (note) {
+    const noteSpan = document.createElement('span');
+    noteSpan.className = 'gated';
+    noteSpan.textContent = ' ' + note;
+    ans.appendChild(noteSpan);
+  }
+  row.appendChild(ans);
+
+  const entries = Object.entries(q.probabilities).sort((a, b) => b[1] - a[1]);
+  for (const [label, value] of entries) {
+    const barrow = document.createElement('div');
+    barrow.className = 'barrow';
+
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = label;
+    barrow.appendChild(labelSpan);
+
+    const barWrap = document.createElement('span');
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    bar.style.width = (value * 100).toFixed(0) + '%';
+    barWrap.appendChild(bar);
+    barrow.appendChild(barWrap);
+
+    const valueSpan = document.createElement('span');
+    valueSpan.textContent = value.toFixed(2);
+    barrow.appendChild(valueSpan);
+
+    row.appendChild(barrow);
+  }
+
+  return row;
+}
+
+async function go(body) {
+  const started = performance.now();
+  const res = await fetch('/assemble', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    document.getElementById('timings').textContent =
+      'Request failed: ' + res.status + ' ' + (await res.text());
+    return;
+  }
+  const data = await res.json();
+  const roundTrip = (performance.now() - started).toFixed(0);
+
+  document.getElementById('page').innerHTML = data.html;
+  const t = data.timings;
+  document.getElementById('timings').textContent =
+    (data.baseline ? 'baseline (no personalization) · ' : '') +
+    (data.cached ? 'cached · ' : '') +
+    'Jev ' + t.jev_ms + ' ms · assemble ' + t.assemble_ms +
+    ' ms · render ' + t.render_ms + ' ms · round trip ' + roundTrip + ' ms';
+
+  const questions = document.getElementById('questions');
+  questions.innerHTML = '';
+  for (const q of data.explanations) {
+    questions.appendChild(buildQuestionRow(q));
+  }
+}
+</script>
+</body>
+</html>

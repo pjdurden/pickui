@@ -1,0 +1,8 @@
+<section class="panel panel-specs">
+  <h2>Specifications</h2>
+  <table>
+    {% for label, value in product.specs %}
+    <tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
