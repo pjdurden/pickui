@@ -12,10 +12,14 @@ dependencies = [
     "fastapi>=0.110",
     "uvicorn>=0.27",
     "jinja2>=3.1",
+    "genui-grammar @ git+https://github.com/pjdurden/genui-grammar",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pickui"]

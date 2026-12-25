@@ -5,6 +5,7 @@ answer, and the measured timings, because the explanation panel is what makes
 the demo credible rather than a slideshow of four canned pages.
 """
 
+import json
 import os
 import time
 from contextlib import asynccontextmanager
@@ -71,7 +72,13 @@ def _resolve_profile(body: AssembleRequest) -> dict:
         if body.preset not in PRESETS:
             raise HTTPException(status_code=400, detail=f"unknown preset {body.preset!r}")
         return PRESETS[body.preset]
-    return body.profile or {}
+    profile = body.profile or {}
+    try:
+        json.dumps(profile, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except ValueError:
+        # The parser accepts lone surrogates and NaN; neither can be sent on.
+        raise HTTPException(status_code=422, detail="profile is not valid JSON text") from None
+    return profile
 
 
 @app.get("/", response_class=HTMLResponse)

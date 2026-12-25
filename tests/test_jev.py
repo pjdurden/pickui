@@ -92,7 +92,7 @@ def test_ask_raises_jev_error_on_http_failure():
 def test_jev_error_message_never_contains_the_api_key():
     transport = httpx.MockTransport(lambda r: httpx.Response(401, text="unauthorized"))
     with pytest.raises(JevError) as exc:
-        ask({"questions": {}}, api_key="k", transport=transport)
+        ask({"questions": {}}, api_key="super-secret-key", transport=transport)
     assert "super-secret-key" not in str(exc.value)
 
 
@@ -107,14 +107,14 @@ def test_jev_error_message_redacts_the_key_even_when_the_gateway_echoes_it_back(
 
     transport = httpx.MockTransport(handler)
     with pytest.raises(JevError) as exc:
-        ask({"questions": {}}, api_key="k", transport=transport)
+        ask({"questions": {}}, api_key="super-secret-key", transport=transport)
     assert "super-secret-key" not in str(exc.value)
 
 
 def test_ask_raises_jev_error_on_non_json_body():
     transport = httpx.MockTransport(lambda r: httpx.Response(200, text="not json at all"))
     with pytest.raises(JevError) as exc:
-        ask({"questions": {}}, api_key="k", transport=transport)
+        ask({"questions": {}}, api_key="super-secret-key", transport=transport)
     assert "super-secret-key" not in str(exc.value)
 
 
@@ -140,3 +140,40 @@ def test_score_answer_with_non_numeric_score_is_rejected():
     body = {"answers": {"score_urgency": {"type": "score", "score": "high"}}}
     with pytest.raises(JevError, match="malformed answer for 'score_urgency'"):
         parse_response(body)
+
+
+# A gateway can answer 200 with JSON of the wrong shape. Every one of these has
+# to surface as JevError, which the server turns into a 502, and never as a bare
+# AttributeError or TypeError.
+@pytest.mark.parametrize(
+    "body",
+    [
+        None,
+        3,
+        [],
+        "answers",
+        {"answers": None},
+        {"answers": []},
+        {"answers": {"choice_hero": None}},
+        {"answers": {"choice_hero": []}},
+        {"answers": {"choice_hero": {"choice": "big_image", "probabilities": []}}},
+        {"answers": {"choice_hero": {"choice": ["big_image"], "confidence": 0.9}}},
+        {"answers": {"score_urgency": {"score": 1, "legend": None}}},
+        {"answers": {"order_specs": {"score": 1, "probabilities": [0.5]}}},
+    ],
+)
+def test_wrongly_shaped_json_is_a_jev_error(body):
+    with pytest.raises(JevError):
+        parse_response(body)
+
+
+# json.loads accepts NaN and Infinity. Neither can be banded onto a level or
+# written back out as JSON, so they are rejected at the boundary.
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "qid, field", [("score_urgency", "score"), ("noul_financing", "noul"), ("choice_hero", "confidence")]
+)
+def test_non_finite_numbers_are_a_jev_error(qid, field, value):
+    payload = {"choice": "big_image", field: value}
+    with pytest.raises(JevError, match=f"malformed answer for '{qid}'"):
+        parse_response({"answers": {qid: payload}})

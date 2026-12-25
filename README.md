@@ -3,12 +3,13 @@
 A product page that personalizes itself in about one model call and no generated text.
 
 Every button, panel and layout has a small number of hand-built versions. One batched
-call to Jev answers eleven questions about the shopper in parallel. Plain Python then
+call to Jev answers twelve questions about the shopper in parallel. Plain Python then
 picks the versions and assembles the page. Nothing is generated at runtime, so the page
 cannot be malformed, the assembly rules are unit tested, and the whole path is one HTTP
 request.
 
-Measured live: one batched Jev call for an eleven-question profile took 724 ms
+Measured live, before the page layout became the twelfth question: one batched Jev call
+for an eleven-question profile took 724 ms
 (`tests/test_live.py`, run against the real API, not a fixture). Repeat requests for a
 profile already seen are served from an in-process cache and cost 0 ms of Jev time.
 
@@ -24,10 +25,17 @@ at 724 ms this is still a small fraction of that cost, just not under the origin
 
 ## Run it
 
-    pip install -e /path/to/genui-grammar
+Python 3.11 or newer. The install fetches
+[genui-grammar](https://github.com/pjdurden/genui-grammar) from GitHub, so it needs git.
+Keep the `-e`: templates are read from the checkout, not from the package.
+
     pip install -e ".[dev]"
+    pytest
     export TYPESAFE_API_KEY=...
     uvicorn app.main:app --port 8000
+
+With the key set, startup makes four metered Jev calls to warm the preset buttons.
+Without it the server still runs, but only the "No personalization" button works.
 
 ## How it works
 

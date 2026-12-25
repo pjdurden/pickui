@@ -95,3 +95,22 @@ def test_jev_failure_returns_502_not_a_traceback(client, monkeypatch):
     response = client.post("/assemble", json={"profile": {"summary": "y"}})
     assert response.status_code == 502
     assert "upstream" in response.json()["detail"]
+
+
+# json.loads accepts lone surrogates and NaN, but neither can be sent on to Jev
+# or echoed back. A truncated emoji in the free-text box produces the former.
+@pytest.mark.parametrize("raw", ['{"summary": "\\ud83d"}', '{"summary": NaN}', '{"\\ud83d": 1}'])
+def test_profile_that_cannot_be_encoded_is_a_422(client, raw):
+    lenient = TestClient(main.app, raise_server_exceptions=False)
+    response = lenient.post(
+        "/assemble",
+        content='{"profile": ' + raw + "}",
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+
+
+def test_unicode_profile_round_trips(client):
+    summary = "Kauft gern \U0001f6d2 auf \u65e5\u672c\u8a9e"
+    body = client.post("/assemble", json={"profile": {"summary": summary}}).json()
+    assert body["profile"]["summary"] == summary

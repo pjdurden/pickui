@@ -23,7 +23,7 @@ choosing is a much smaller problem than generating.
 
 - A product registry (`registry/product.toml`): the variants, the criteria
   sent to the model, the questions, the defaults.
-- A typed transport to the Jev model (TypeSafe API) that asks eleven questions
+- A typed transport to the Jev model (TypeSafe API) that asks twelve questions
   about the shopper in one batched call.
 - A deterministic page assembler with a confidence gate and ordering, unit
   tested with no network.

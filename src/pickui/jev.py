@@ -6,6 +6,7 @@ response documents all of them. If the SDK later exposes the same surface, it is
 a drop-in swap behind `ask`.
 """
 
+import math
 import time
 from dataclasses import dataclass
 
@@ -54,18 +55,28 @@ class AnswerMap:
     orders: dict[str, ScoreAnswer]
 
 
+def _number(value) -> float:
+    """Read a float, refusing the NaN and Infinity that json.loads lets through."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("not a finite number")
+    return number
+
+
 def _score_answer(payload: dict) -> ScoreAnswer:
     return ScoreAnswer(
-        score=float(payload["score"]),
-        probabilities={int(k): float(v) for k, v in payload.get("probabilities", {}).items()},
-        confidence=float(payload.get("confidence", 0.0)),
+        score=_number(payload["score"]),
+        probabilities={int(k): _number(v) for k, v in payload.get("probabilities", {}).items()},
+        confidence=_number(payload.get("confidence", 0.0)),
         legend={int(k): v for k, v in payload.get("legend", {}).items()},
     )
 
 
 def parse_response(body: dict) -> AnswerMap:
-    if "answers" not in body:
+    if not isinstance(body, dict) or "answers" not in body:
         raise JevError("response has no 'answers' key")
+    if not isinstance(body["answers"], dict):
+        raise JevError("response 'answers' is not an object")
 
     choices: dict[str, ChoiceAnswer] = {}
     nouls: dict[str, NoulAnswer] = {}
@@ -80,18 +91,20 @@ def parse_response(body: dict) -> AnswerMap:
 
         try:
             if prefix == "choice_":
+                if not isinstance(payload["choice"], str):
+                    raise TypeError("choice is not a string")
                 choices[slot_id] = ChoiceAnswer(
                     choice=payload["choice"],
-                    probabilities={k: float(v) for k, v in payload.get("probabilities", {}).items()},
-                    confidence=float(payload.get("confidence", 0.0)),
+                    probabilities={k: _number(v) for k, v in payload.get("probabilities", {}).items()},
+                    confidence=_number(payload.get("confidence", 0.0)),
                 )
             elif prefix == "noul_":
-                nouls[slot_id] = NoulAnswer(probability=float(payload["noul"]))
+                nouls[slot_id] = NoulAnswer(probability=_number(payload["noul"]))
             elif prefix == "score_":
                 scores[slot_id] = _score_answer(payload)
             else:
                 orders[slot_id] = _score_answer(payload)
-        except (KeyError, ValueError, TypeError) as exc:
+        except (AttributeError, KeyError, ValueError, TypeError) as exc:
             raise JevError(f"malformed answer for {qid!r}: {type(exc).__name__}") from None
 
     return AnswerMap(choices=choices, nouls=nouls, scores=scores, orders=orders)
